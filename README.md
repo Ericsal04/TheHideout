@@ -47,3 +47,5 @@ As a player, I want to find people with similar goals so that I can build a comp
 
 As a player, I want to contact potential teammates so that we can arrange a match.
 
+### Prototype
+https://www.figma.com/design/v79LO61TWfOyL9o3mVg1DH/TheHideout-Website-Prototype?node-id=0-1&t=Z6Fvga8TQnOqeeoQ-1
