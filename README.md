@@ -6,7 +6,9 @@ The goal of TheHideout is to provide players with a convenient way to find compa
 
 ### Group Members
 Eric Salas
+
 Francisco Zecca
+
 Joseph Penuela
 
 # Agile Planning
