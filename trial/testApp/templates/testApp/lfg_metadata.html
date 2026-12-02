@@ -1,0 +1,8 @@
+<p class="lfg-byline">Posted by {{ post.author.get_username }} on <time datetime="{{ post.created_at|date:'c' }}">{{ post.created_at|date:'M j, Y' }}</time></p>
+{% if post.rank or post.region or post.playstyle %}
+    <dl class="lfg-preferences">
+        {% if post.rank %}<div><dt>Rank</dt><dd>{{ post.rank }}</dd></div>{% endif %}
+        {% if post.region %}<div><dt>Region</dt><dd>{{ post.region }}</dd></div>{% endif %}
+        {% if post.playstyle %}<div><dt>Playstyle</dt><dd>{{ post.playstyle }}</dd></div>{% endif %}
+    </dl>
+{% endif %}

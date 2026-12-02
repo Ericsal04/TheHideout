@@ -15,6 +15,7 @@
         <div class="container header-inner">
             <a class="wordmark" href="{% url 'home' %}" aria-label="TheHideout home">THE<span>HIDEOUT</span><span class="wordmark-dot" aria-hidden="true">.</span></a>
             <nav class="site-nav" aria-label="Main navigation">
+                <a href="{% url 'lfg_list'%}"{% if request.resolver_match.url_name == 'lfg_list' %} aria-current="page"{% endif %}>LFG board</a>
                 <a href="{% url 'home' %}#how-it-works">About</a>
                 {% if user.is_authenticated %}
                     <span class="nav-user">{{ user.username }}</span>
