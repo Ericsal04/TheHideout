@@ -4,6 +4,13 @@ TheHideout is a web application designed to help players of Valve's game Deadloc
 
 The goal of TheHideout is to provide players with a convenient way to find compatible teammates outside of the game's matchmaking system.
 
+### Group Members
+Eric Salas
+
+Francisco Zecca
+
+Joseph Penuela
+
 # Agile Planning
 ### Development Methodology
 
@@ -47,3 +54,5 @@ As a player, I want to find people with similar goals so that I can build a comp
 
 As a player, I want to contact potential teammates so that we can arrange a match.
 
+### Prototype
+https://www.figma.com/design/v79LO61TWfOyL9o3mVg1DH/TheHideout-Website-Prototype?node-id=0-1&t=Z6Fvga8TQnOqeeoQ-1

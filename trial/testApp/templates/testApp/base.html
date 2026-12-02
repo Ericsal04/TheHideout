@@ -15,6 +15,7 @@
         <div class="container header-inner">
             <a class="wordmark" href="{% url 'home' %}" aria-label="TheHideout home">THE<span>HIDEOUT</span><span class="wordmark-dot" aria-hidden="true">.</span></a>
             <nav class="site-nav" aria-label="Main navigation">
+                <a href="{% url 'lfg_list'%}"{% if request.resolver_match.url_name == 'lfg_list' %} aria-current="page"{% endif %}>LFG board</a>
                 <a href="{% url 'home' %}#how-it-works">About</a>
                 {% if user.is_authenticated %}
                     <span class="nav-user">{{ user.username }}</span>
@@ -39,23 +40,8 @@
     </main>
     <footer class="site-footer">
         <div class="container footer-inner">
-            <p>TheHideout <span class="muted">/ Made for the next match.</span></p>
-            <p class="muted">A student project. Not affiliated with Valve.</p>
+            <p>TheHideout <span class="muted"></span></p>
         </div>
     </footer>
 </body>
 </html>
-trial/testApp/templates/testApp/form_fields.html
-{% if form.non_field_errors %}
-    <div class="form-errors" role="alert">{{ form.non_field_errors }}</div>
-{% endif %}
-{% for field in form %}
-    <div class="form-field">
-        {{ field.label_tag }}
-        {{ field }}
-        {% if field.help_text %}
-            <div class="help-text" id="{{ field.auto_id }}_helptext">{{ field.help_text|safe }}</div>
-        {% endif %}
-        {% if field.errors %}<div role="alert">{{ field.errors }}</div>{% endif %}
-    </div>
-{% endfor %}
