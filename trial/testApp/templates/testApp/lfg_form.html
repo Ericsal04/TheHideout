@@ -1,0 +1,19 @@
+{% extends 'testApp/base.html' %}
+
+{% block title %}{{ heading }} | TheHideout{% endblock %}
+
+{% block content %}
+<section class="lfg-page lfg-narrow" aria-labelledby="lfg-title">
+    <div class="lfg-card">
+        <h1 id="lfg-title">{{ heading }}</h1>
+        <form method="post">
+            {% csrf_token %}
+            {% include 'testApp/form_fields.html' %}
+            <div class="lfg-actions">
+                <button class="button" type="submit">{{ submit_label }}</button>
+                <a class="text-link" href="{{ cancel_url }}">Cancel</a>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}

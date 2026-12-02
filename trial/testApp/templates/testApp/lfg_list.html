@@ -1,0 +1,23 @@
+{% extends 'testApp/base.html' %}
+
+{% block title %}LFG board | TheHideout{% endblock %}
+
+{% block content %}
+<section class="lfg-page" aria-labelledby="lfg-title">
+    <header class="lfg-header">
+        <h1 id="lfg-title">LFG board</h1>
+        <a class="button" href="{% url 'lfg_create' %}">Create a post</a>
+    </header>
+    <div class="lfg-list">
+        {% for post in posts %}
+            <article class="lfg-card">
+                <h2><a href="{% url 'lfg_detail' post.pk %}">{{ post.title }}</a></h2>
+                {% include 'testApp/lfg_metadata.html' with post=post only %}
+                <p>{{ post.description|truncatechars:180 }}</p>
+            </article>
+        {% empty %}
+            <p class="lfg-card muted">No posts yet.</p>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

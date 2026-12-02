@@ -1,0 +1,20 @@
+{% extends 'testApp/base.html' %}
+
+{% block title %}{{ post.title }} | TheHideout{% endblock %}
+
+{% block content %}
+<div class="lfg-page lfg-narrow">
+    <a class="text-link lfg-back" href="{% url 'lfg_list' %}"><span aria-hidden="true">&larr;</span> Back to LFG board</a>
+    <article class="lfg-card">
+        <h1>{{ post.title }}</h1>
+        {% include 'testApp/lfg_metadata.html' with post=post only %}
+        <p class="lfg-description">{{ post.description }}</p>
+        {% if user.is_authenticated and user.pk == post.author_id %}
+            <div class="lfg-actions">
+                <a class="button button-outline" href="{% url 'lfg_edit' post.pk %}">Edit post</a>
+                <a class="button button-danger" href="{% url 'lfg_delete' post.pk %}">Delete post</a>
+            </div>
+        {% endif %}
+    </article>
+</div>
+{% endblock %}

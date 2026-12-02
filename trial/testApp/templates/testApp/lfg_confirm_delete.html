@@ -1,0 +1,17 @@
+{% extends 'testApp/base.html' %}
+
+{% block title %}Delete LFG post | TheHideout{% endblock %}
+
+{% block content %}
+<section class="lfg-page lfg-narrow" aria-labelledby="lfg-title">
+    <div class="lfg-card">
+        <h1 id="lfg-title">Delete LFG post?</h1>
+        <p>This will permanently remove <strong>{{ post.title }}</strong> from the LFG board.</p>
+        <form class="lfg-actions" method="post">
+            {% csrf_token %}
+            <a class="button button-outline" href="{% url 'lfg_detail' post.pk %}">Cancel</a>
+            <button class="button button-danger" type="submit">Delete post</button>
+        </form>
+    </div>
+</section>
+{% endblock %}

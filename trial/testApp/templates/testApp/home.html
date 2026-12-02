@@ -8,7 +8,10 @@
         <p class="hero-description">Find your people beyond the matchmaking queue. A place to meet teammates, build a squad, and make the next match count.</p>
         {% if user.is_authenticated %}
             <p class="welcome">Welcome back, <strong>{{ user.username }}</strong>.</p>
-            <p class="muted">Your account is ready. Player profiles and group finding are on the way.</p>
+            <div class="hero-actions">
+                <a class="button" href="{% url 'lfg_list' %}">Browse LFG posts <span aria-hidden="true">&rarr;</span></a>
+                <a class="text-link" href="{% url 'lfg_create' %}">Create a post</a>
+            </div>
         {% else %}
             <div class="hero-actions">
                 <a class="button" href="{% url 'register' %}">Join TheHideout <span aria-hidden="true">&rarr;</span></a>
@@ -44,9 +47,9 @@
             <p>Steam linking, player profiles, favorite heroes, and game statistics are on the roadmap.</p>
         </article>
         <article class="feature-card">
-            <div class="feature-heading"><span class="feature-number">03</span><span class="badge">Planned</span></div>
+            <div class="feature-heading"><span class="feature-number">03</span><span class="badge badge-live">Available now</span></div>
             <h3>Find your squad</h3>
-            <p>Group posts, searching, and join requests will help you meet teammates who fit.</p>
+            <p><a href="{% url 'lfg_list' %}">Browse LFG posts</a> to meet teammates for your next match.</p>
         </article>
     </div>
 </section>
