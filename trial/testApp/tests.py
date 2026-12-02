@@ -1,7 +1,10 @@
+from unittest.mock import patch
 from django.contrib.auth import SESSION_KEY, get_user_model
 from django.contrib.staticfiles import finders
 from django.test import Client, SimpleTestCase, TestCase
 from django.urls import reverse
+from .forms import LFGPostForm
+from .models import LFGPost
 
 
 User = get_user_model()
@@ -9,14 +12,14 @@ TEST_PASSWORD = 'Lantern-bridge!4729'
 
 
 class HomeTests(SimpleTestCase):
-    def test_home_is_public_and_has_account_links(self):
+    def test_home_is_public_and_links_to_accounts_and_lfg_board(self):
         response = self.client.get(reverse('home'))
 
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, 'testApp/home.html')
         self.assertContains(response, reverse('register'))
         self.assertContains(response, reverse('login'))
-        self.assertContains(response, 'Group finding is coming soon.')
+        self.assertContains(response, 'href="' + reverse('lfg_list')+ '"')
 
     def test_home_rejects_post(self):
         self.assertEqual(self.client.post(reverse('home')).status_code, 405)
@@ -222,3 +225,189 @@ class CsrfTests(TestCase):
         })
         self.assertRedirects(response, reverse('home'))
         self.assertNotIn(SESSION_KEY, client.session)
+
+class LFGPostTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.author = User.objects.create_user(username='post+author', password=TEST_PASSWORD)
+        cls.reader = User.objects.create_user(username='other_player')
+        cls.post = LFGPost.objects.create(
+            author=cls.author,
+            title='Lets play standard',
+            description='Trying to unlock new characters for competitive',
+            rank='Mystic',
+            region='NA',
+            playstyle='Casual'
+        )
+    def test_guests_can_browse_newest_first_and_read_a_post(self):
+        newer_post = LFGPost.objects.create(
+            author=self.reader, title='One more for ranked', description='Queue at 8.',
+        )
+
+        board = self.client.get(reverse('lfg_list'))
+        self.assertEqual(list(board.context['posts']), [newer_post, self.post])
+        self.assertContains(board, reverse('lfg_detail', args=[self.post.pk]))
+        self.assertContains(board, self.post.rank)
+
+        detail = self.client.get(reverse('lfg_detail', args=[self.post.pk]))
+        for text in (self.post.title, self.post.description, self.author.username,
+                     self.post.rank, self.post.region, self.post.playstyle):
+            self.assertContains(detail, text)
+        self.assertNotContains(detail, reverse('lfg_edit', args=[self.post.pk]))
+        self.assertNotContains(detail, reverse('lfg_delete', args=[self.post.pk]))
+
+    def test_posts_render_as_plain_text(self):
+        post = LFGPost.objects.create(
+            author=self.author, title='<b>Join us</b>', description='<em>Tonight</em>',
+        )
+
+        for url in (reverse('lfg_list'), reverse('lfg_detail', args=[post.pk])):
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertContains(response, '&lt;b&gt;Join us&lt;/b&gt;')
+                self.assertContains(response, '&lt;em&gt;Tonight&lt;/em&gt;')
+                self.assertNotContains(response, '<em>Tonight</em>')
+
+    def test_read_only_pages_reject_post_requests(self):
+        for url in (reverse('lfg_list'), reverse('lfg_detail', args=[self.post.pk])):
+            with self.subTest(url=url):
+                self.assertEqual(self.client.post(url).status_code, 405)
+
+    def test_guests_must_log_in_to_create_edit_or_delete(self):
+        urls = [reverse('lfg_create')]
+        urls.extend(reverse(route, args=[self.post.pk]) for route in ('lfg_edit', 'lfg_delete'))
+
+        for url in urls:
+            with self.subTest(url=url):
+                login_url = reverse('login') + '?next=' + url
+                self.assertRedirects(self.client.get(url), login_url)
+                self.assertRedirects(self.client.post(url), login_url)
+
+    def test_create_post_link_returns_guest_to_form_after_login(self):
+        create_url = reverse('lfg_create')
+        self.assertContains(self.client.get(reverse('lfg_list')), f'href="{create_url}"')
+
+        login = self.client.get(create_url, follow=True)
+        self.assertContains(login, f'name="next" value="{create_url}"')
+        self.assertRedirects(self.client.post(reverse('login'), {
+            'username': self.author.username,
+            'password': TEST_PASSWORD,
+            'next': create_url,
+        }), create_url)
+
+    def test_member_can_publish_with_optional_preferences_blank(self):
+        self.client.force_login(self.author)
+        response = self.client.post(reverse('lfg_create'), {
+            'title': '  Late-night squad  ',
+            'description': 'Need two more players.',
+            'author': self.reader.pk,
+        })
+
+        post = LFGPost.objects.get(title='Late-night squad')
+        self.assertEqual(post.author, self.author)
+        self.assertEqual(post.description, 'Need two more players.')
+        self.assertEqual((post.rank, post.region, post.playstyle), ('', '', ''))
+        self.assertRedirects(response, reverse('lfg_detail', args=[post.pk]))
+
+    def test_create_form_rejects_blank_or_oversized_required_fields(self):
+        self.client.force_login(self.author)
+        for data in ({}, {'title': '   ', 'description': '\n'},
+                     {'title': 'x' * 121, 'description': 'x' * 2001}):
+            with self.subTest(data=data):
+                response = self.client.post(reverse('lfg_create'), data)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(set(response.context['form'].errors), {'title', 'description'})
+        self.assertEqual(LFGPost.objects.count(), 1)
+
+    def test_author_can_open_edit_form_and_save_changes(self):
+        self.client.force_login(self.author)
+        detail_url = reverse('lfg_detail', args=[self.post.pk])
+        edit_url = reverse('lfg_edit', args=[self.post.pk])
+        delete_url = reverse('lfg_delete', args=[self.post.pk])
+        detail = self.client.get(detail_url)
+        self.assertContains(detail, edit_url)
+        self.assertContains(detail, delete_url)
+        self.assertEqual(self.client.get(edit_url).context['form']['title'].value(), self.post.title)
+
+        response = self.client.post(edit_url, {
+            'title': 'Ranked duo',
+            'description': 'Looking for a partner to climb the ladder.',
+            'rank': 'Ritualist',
+            'region': '',
+            'playstyle': 'Competitive',
+            'author': self.reader.pk,
+        })
+
+        self.assertRedirects(response, detail_url)
+        post = LFGPost.objects.get(pk=self.post.pk)
+        self.assertEqual(post.title, 'Ranked squad tonight')
+        self.assertEqual(post.description, 'Queue after dinner.')
+        self.assertEqual((post.rank, post.region, post.playstyle), ('Ritualist', '', 'Ranked'))
+        self.assertEqual(post.author, self.author)
+        self.assertEqual(post.created_at, self.post.created_at)
+
+    def test_invalid_edit_preserves_the_saved_post(self):
+        self.client.force_login(self.author)
+        response = self.client.post(reverse('lfg_edit', args=[self.post.pk]), {'title': 'New title'})
+
+        self.assertFormError(response.context['form'], 'description', 'This field is required.')
+        self.assertEqual(LFGPost.objects.get(pk=self.post.pk).title, self.post.title)
+
+    def test_other_members_cannot_edit_or_delete_the_post(self):
+        self.client.force_login(self.reader)
+        detail = self.client.get(reverse('lfg_detail', args=[self.post.pk]))
+        for route in ('lfg_edit', 'lfg_delete'):
+            url = reverse(route, args=[self.post.pk])
+            with self.subTest(route=route):
+                self.assertNotContains(detail, url)
+                self.assertEqual(self.client.get(url).status_code, 404)
+                self.assertEqual(self.client.post(url, {
+                    'title': 'Another title', 'description': 'Another description',
+                }).status_code, 404)
+        self.assertEqual(LFGPost.objects.get(pk=self.post.pk).title, self.post.title)
+
+    def test_author_can_confirm_deletion(self):
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.author)
+        url = reverse('lfg_delete', args=[self.post.pk])
+        detail_url = reverse('lfg_detail', args=[self.post.pk])
+
+        confirmation = client.get(url)
+        self.assertContains(confirmation, 'Delete LFG post?')
+        self.assertContains(confirmation, self.post.title)
+        self.assertContains(confirmation, f'href="{detail_url}"')
+        self.assertTrue(LFGPost.objects.filter(pk=self.post.pk).exists())
+
+        token = client.cookies['csrftoken'].value
+        self.assertRedirects(client.post(url, {'csrfmiddlewaretoken': token}), reverse('lfg_list'))
+        self.assertEqual(client.get(detail_url).status_code, 404)
+        self.assertEqual(client.post(url, {'csrfmiddlewaretoken': token}).status_code, 404)
+        self.assertContains(client.get(reverse('lfg_list')), 'No posts yet.')
+
+    def test_write_requests_require_csrf_tokens(self):
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.author)
+        urls = [reverse('lfg_create')]
+        urls.extend(reverse(route, args=[self.post.pk]) for route in ('lfg_edit', 'lfg_delete'))
+
+        for url in urls:
+            with self.subTest(url=url):
+                self.assertEqual(client.post(url).status_code, 403)
+        self.assertEqual(LFGPost.objects.count(), 1)
+
+    def test_edit_cannot_restore_a_post_deleted_during_validation(self):
+        self.client.force_login(self.author)
+        validate = LFGPostForm.is_valid
+
+        def validate_then_delete(form):
+            valid = validate(form)
+            LFGPost.objects.filter(pk=self.post.pk).delete()
+            return valid
+
+        with patch.object(LFGPostForm, 'is_valid', validate_then_delete):
+            response = self.client.post(reverse('lfg_edit', args=[self.post.pk]), {
+                'title': 'Updated title', 'description': 'Updated description',
+            })
+
+        self.assertEqual(response.status_code, 404)
+        self.assertFalse(LFGPost.objects.filter(pk=self.post.pk).exists())
