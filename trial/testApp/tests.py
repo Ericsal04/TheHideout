@@ -297,26 +297,48 @@ class LFGPostTests(TestCase):
 
     def test_member_can_publish_with_optional_preferences_blank(self):
         self.client.force_login(self.author)
-        response = self.client.post(reverse('lfg_create'), {
+        create_url = reverse('lfg_create')
+        self.assertTrue(self.client.get(create_url).context['form'].fields['discord_username'].required)
+        response = self.client.post(create_url, {
             'title': '  Late-night squad  ',
             'description': 'Need two more players.',
+            'discord_username': ' @Late.Night_21 ',
             'author': self.reader.pk,
         })
 
+        self.assertEqual(response.status_code, 302, response.context and response.context['form'].errors)
         post = LFGPost.objects.get(title='Late-night squad')
         self.assertEqual(post.author, self.author)
         self.assertEqual(post.description, 'Need two more players.')
+        self.assertEqual(post.discord_username, 'late.night_21')
         self.assertEqual((post.rank, post.region, post.playstyle), ('', '', ''))
-        self.assertRedirects(response, reverse('lfg_detail', args=[post.pk]))
+        detail_url = reverse('lfg_detail', args=[post.pk])
+        self.assertRedirects(response, detail_url)
+        public_post = Client().get(detail_url)
+        self.assertContains(public_post, '<dt>Discord</dt>', html=True)
+        self.assertContains(public_post, '<dd>late.night_21</dd>', html=True)
 
     def test_create_form_rejects_blank_or_oversized_required_fields(self):
         self.client.force_login(self.author)
         for data in ({}, {'title': '   ', 'description': '\n'},
                      {'title': 'x' * 121, 'description': 'x' * 2001}):
             with self.subTest(data=data):
-                response = self.client.post(reverse('lfg_create'), data)
+                response = self.client.post(reverse('lfg_create'), {'discord_username': 'player_one', **data})
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(set(response.context['form'].errors), {'title', 'description'})
+        self.assertEqual(LFGPost.objects.count(), 1)
+
+    def test_create_post_requires_a_valid_discord_username(self):
+        self.client.force_login(self.author)
+        url = reverse('lfg_create')
+        data = {'title': 'Looking for a duo', 'description': 'Queue tonight.'}
+        response = self.client.post(url, data)
+        self.assertFormError(response.context['form'], 'discord_username', 'This field is required.')
+
+        for invalid_username in ('   ', '@', 'Player One', 'player..one', 'x' * 33):
+            with self.subTest(username=invalid_username):
+                response = self.client.post(url, {**data, 'discord_username': invalid_username})
+                self.assertIn('discord_username', response.context['form'].errors)
         self.assertEqual(LFGPost.objects.count(), 1)
 
     def test_author_can_open_edit_form_and_save_changes(self):
@@ -345,6 +367,22 @@ class LFGPostTests(TestCase):
         self.assertEqual((post.rank, post.region, post.playstyle), ('Ritualist', '', 'Competitive'))
         self.assertEqual(post.author, self.author)
         self.assertEqual(post.created_at, self.post.created_at)
+        self.assertIsNone(post.discord_username)
+
+    def test_author_can_add_a_discord_username_to_an_older_post(self):
+        self.client.force_login(self.author)
+        edit_url = reverse('lfg_edit', args=[self.post.pk])
+        data = {'title': self.post.title, 'description': self.post.description}
+
+        response = self.client.post(edit_url, {**data, 'discord_username': '@post.author'})
+        self.assertRedirects(response, reverse('lfg_detail', args=[self.post.pk]))
+        self.post.refresh_from_db()
+        self.assertEqual(self.post.discord_username, 'post.author')
+
+        response = self.client.post(edit_url, data)
+        self.assertFormError(response.context['form'], 'discord_username', 'This field is required.')
+        self.post.refresh_from_db()
+        self.assertEqual(self.post.discord_username, 'post.author')
 
     def test_invalid_edit_preserves_the_saved_post(self):
         self.client.force_login(self.author)

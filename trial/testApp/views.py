@@ -67,8 +67,11 @@ def lfg_edit(request, pk):
     post = get_object_or_404(posts)
     form = LFGPostForm(request.POST if request.method == 'POST' else None, instance=post)
     if form.is_valid():
+        changes = form.cleaned_data.copy()
+        if changes['discord_username'] is None:
+            changes.pop('discord_username')
         # A direct update avoids re-creating a post deleted during this request.
-        if not posts.update(**form.cleaned_data):
+        if not posts.update(**changes):
             raise Http404
         messages.success(request, 'Your LFG post was updated.')
         return redirect('lfg_detail', pk=pk)

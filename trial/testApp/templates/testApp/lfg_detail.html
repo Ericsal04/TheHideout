@@ -9,6 +9,11 @@
         <h1>{{ post.title }}</h1>
         {% include 'testApp/lfg_metadata.html' with post=post only %}
         <p class="lfg-description">{{ post.description }}</p>
+        {% if post.discord_username %}
+            <dl class="lfg-preferences">
+                <div><dt>Discord</dt><dd>{{ post.discord_username }}</dd></div>
+            </dl>
+        {% endif %}
         {% if user.is_authenticated and user.pk == post.author_id %}
             <div class="lfg-actions">
                 <a class="button button-outline" href="{% url 'lfg_edit' post.pk %}">Edit post</a>
