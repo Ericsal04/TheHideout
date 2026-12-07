@@ -98,8 +98,6 @@ main { flex: 1; }
 .community-panel .eyebrow { font-size: 0.6rem; margin-bottom: 0.8rem; }
 .community-panel h2 { font-size: 2.1rem; margin-bottom: 1rem; }
 .community-panel > .muted { font-size: 0.9rem; }
-.badge { display: inline-block; border: 1px solid var(--border); border-radius: 2px; padding: 0.2rem 0.5rem; color: var(--muted); font-size: 0.65rem; letter-spacing: 0.02em; }
-.badge-live { color: var(--soul); border-color: #5c7145; }
 .roadmap { padding-block: 2rem 5rem; border-top: 1px solid var(--border); }
 .section-heading { margin-block: 1rem 2rem; }
 .section-heading .eyebrow { margin-bottom: 0.8rem; }
