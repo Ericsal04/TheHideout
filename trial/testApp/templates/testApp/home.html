@@ -1,5 +1,7 @@
 {% extends 'testApp/base.html' %}
+{% load static %}
 
+{% block title %}TheHideout | Find your people{% endblock %}
 {% block content %}
 <section class="hero" aria-labelledby="hero-title">
     <div class="hero-copy">
@@ -23,7 +25,7 @@
     </div>
     <aside class="community-panel" aria-labelledby="community-title">
         <div class="panel-topline"><span>THE HIDEOUT</span></div>
-        <div class="soul-emblem" aria-hidden="true"><span>H</span></div>
+        <img class="brand-logo soul-emblem" src="{% static 'testApp/img/black_eternus.png' %}" alt="" width="160" height="126">
         <p class="eyebrow">Every squad starts somewhere</p>
         <h2 id="community-title">Make room for<br>your next teammate.</h2>
         <p class="muted">A shared game. A little teamwork.<br>A reason to queue again.</p>

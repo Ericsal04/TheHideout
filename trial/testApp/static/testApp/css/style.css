@@ -42,8 +42,20 @@ main { flex: 1; }
 .site-header { border-bottom: 1px solid var(--border); }
 .header-inner, .site-nav, .footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; }
 .header-inner { min-height: 90px; padding-block: 1rem; }
-.wordmark { font-size: 1.3rem; font-weight: 400; letter-spacing: -0.06em; text-decoration: none; color: var(--text); white-space: nowrap; }
-.wordmark > span:first-child { font-weight: 800; }
+.wordmark {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    font-size: 1.3rem;
+    font-weight: 400;
+    letter-spacing: -0.06em;
+    text-decoration: none;
+    color: var(--text);
+    white-space: nowrap;
+}
+.brand-logo { display: block; height: auto; filter: drop-shadow(0 0 0.4rem #c1ed8640); }
+.wordmark-logo { flex: none; width: 3.5rem; }
+.wordmark-text > span:first-child { font-weight: 800; }
 .wordmark-dot { color: var(--soul); }
 .site-nav { font-size: 0.88rem; }
 .site-nav > a:not(.button) { color: var(--text); text-decoration: none; }
@@ -82,8 +94,7 @@ main { flex: 1; }
 .community-panel { background: radial-gradient(ellipse at 50% 35%, #2e3c25 0%, var(--surface) 65%); border: 1px solid var(--border); padding: 1.6rem 2rem; text-align: center; }
 .panel-topline, .panel-bottomline { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; font-size: 0.6rem; letter-spacing: 0.1em; color: var(--muted); }
 .panel-bottomline { border-top: 1px solid var(--border); padding-top: 1.2rem; margin-top: 2rem; }
-.soul-emblem { width: 108px; height: 108px; margin: 2.2rem auto 1.8rem; border: 1px solid #738d57; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 0 0 8px #c1ed8606, 0 0 50px #c1ed8612; }
-.soul-emblem span { font: 3.6rem Georgia, serif; color: var(--soul); }
+.soul-emblem { width: min(100%, 10rem); margin: 2.2rem auto 1.8rem; }
 .community-panel .eyebrow { font-size: 0.6rem; margin-bottom: 0.8rem; }
 .community-panel h2 { font-size: 2.1rem; margin-bottom: 1rem; }
 .community-panel > .muted { font-size: 0.9rem; }
