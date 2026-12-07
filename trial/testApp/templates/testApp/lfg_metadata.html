@@ -1,4 +1,4 @@
-<p class="lfg-byline">Posted by {{ post.author.get_username }} on <time datetime="{{ post.created_at|date:'c' }}">{{ post.created_at|date:'M j, Y' }}</time></p>
+<p class="lfg-byline">Posted by <a href="{% url 'player_profile' post.author_id %}">{{ post.author.get_username }}</a> on <time datetime="{{ post.created_at|date:'c' }}">{{ post.created_at|date:'M j, Y' }}</time></p>
 {% if post.rank or post.region or post.playstyle %}
     <dl class="lfg-preferences">
         {% if post.rank %}<div><dt>Rank</dt><dd>{{ post.rank }}</dd></div>{% endif %}

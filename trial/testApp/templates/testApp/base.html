@@ -18,8 +18,7 @@
                 <a href="{% url 'lfg_list'%}"{% if request.resolver_match.url_name == 'lfg_list' %} aria-current="page"{% endif %}>LFG board</a>
                 <a href="{% url 'home' %}#how-it-works">About</a>
                 {% if user.is_authenticated %}
-                    <span class="nav-user">{{ user.username }}</span>
-                    <form method="post" action="{% url 'logout' %}">
+                    <a class="nav-user" href="{% url 'player_profile' user.pk %}">My profile <span class="muted">({{ user.get_username }})</span></a>                    <form method="post" action="{% url 'logout' %}">
                         {% csrf_token %}
                         <button class="button button-outline button-small" type="submit">Log out</button>
                     </form>
@@ -33,8 +32,8 @@
     <main id="main-content" class="container" tabindex="-1">
         {% if messages %}
             <div class="messages" role="status" aria-live="polite">
-                {% for message in messages %}<p class="message">{{ message }}</p>{% endfor %}
-            </div>
+                {% for message in messages %}<p class="message {{ message.tags }}">{{ message }}</p>{% endfor %}
+            </div>            </div>
         {% endif %}
         {% block content %}{% endblock %}
     </main>

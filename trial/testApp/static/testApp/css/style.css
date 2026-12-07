@@ -103,6 +103,7 @@ main { flex: 1; }
 .footer-inner p { margin-bottom: 0; }
 .messages { margin-top: 1.5rem; }
 .message { border: 1px solid #5c7145; padding: 0.9rem 1.2rem; background: var(--surface); color: var(--soul); }
+.message.error { border-color: var(--error); color: var (--error); }
 .auth-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 5rem; align-items: center; padding-block: 4rem; }
 .auth-intro h1 { font-size: clamp(3rem, 5vw, 4.6rem); }
 .auth-intro > .muted { max-width: 25rem; margin-bottom: 2rem; }
@@ -139,6 +140,49 @@ main { flex: 1; }
 .lfg-back { display: inline-block; margin-bottom: 1rem; }
 .lfg-actions { border-top: 1px solid var(--border); padding-top: 1rem; }
 
+.profile-page { padding-block: clamp(2.5rem, 6vw, 4.5rem); }
+.profile-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem 1.5rem;
+    margin-bottom: 2.5rem;
+}
+.profile-header h1 { margin: 0; font-size: clamp(2.4rem, 5vw, 4.5rem); overflow-wrap: anywhere; }
+.profile-page h2 { margin-bottom: 0.6rem; }
+.profile-metrics, .profile-hero-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+    margin: 0 0 1rem;
+}
+.profile-metrics > div, .profile-hero-card, .profile-empty {
+    border: 1px solid var(--border);
+    background: var(--surface);
+}
+.profile-metrics > div, .profile-hero-caption, .profile-empty { padding: 1rem 1.25rem; }
+.profile-metrics dt { color: var(--muted); font-size: 0.88rem; }
+.profile-metrics dd { margin: 0; font-size: clamp(1.2rem, 2.7vw, 1.75rem); font-weight: 650; }
+.profile-heroes { margin-top: 2.5rem; }
+.profile-hero-grid { list-style: none; padding: 0; margin-top: 1.25rem; }
+.profile-hero-art {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 4 / 3;
+    background: radial-gradient(ellipse at 50% 25%, #2e3c25, var(--background) 75%);
+    overflow: hidden;
+}
+.profile-hero-art img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.profile-hero-caption h3 { margin-bottom: 0.3rem; }
+.profile-hero-caption p { margin: 0; }
+
+@media (max-width: 850px) {
+    .feature-grid { grid-template-columns: minmax(0, 1fr); }
+    .profile-metrics, .profile-hero-grid { grid-template-columns: minmax(0, 1fr); }
+    .feature-heading { margin-bottom: 1.3rem; }
+    .footer-inner { align-items: flex-start; flex-direction: column; gap: 0.5rem; }
+}
 @media (max-width: 850px) {
     .hero { gap: 2rem; padding-block: 3rem; }
     .auth-layout { gap: 2rem; }
