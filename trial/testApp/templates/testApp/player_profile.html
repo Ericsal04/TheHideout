@@ -1,0 +1,74 @@
+{% extends 'testApp/base.html' %}
+
+{% block title %}{{ player.get_username }} | TheHideout{% endblock %}
+
+{% block content %}
+<div class="profile-page">
+    <header class="profile-header">
+        <h1>{{ player.get_username }}</h1>
+        {% if is_owner %}
+            <form method="post" action="{% url 'start_steam_link' %}">
+                {% csrf_token %}
+                {% if steam_linked %}
+                    <button class="button button-outline" type="submit">Change Steam account</button>
+                {% else %}
+                    <button class="button" type="submit">Link Steam account</button>
+                {% endif %}
+            </form>
+        {% endif %}
+    </header>
+
+    {% if steam_linked %}
+        <section aria-labelledby="profile-stats-title">
+            <h2 id="profile-stats-title">Deadlock stats</h2>
+            <p class="muted">Standard matches tracked by Deadlock API.</p>
+            <dl class="profile-metrics">
+                <div>
+                    <dt>Rank</dt>
+                    <dd>{{ stats.rank|default:'Unavailable' }}</dd>
+                </div>
+                <div>
+                    <dt>Games played</dt>
+                    <dd>{{ stats.games_played|default_if_none:'Unavailable' }}</dd>
+                </div>
+                <div>
+                    <dt>Win rate</dt>
+                    <dd>{% if stats.win_rate is not None %}{{ stats.win_rate|floatformat:1 }}%{% else %}Unavailable{% endif %}</dd>
+                </div>
+            </dl>
+            {% if stats.games_played is None and not stats.rank %}
+                <p class="muted">Deadlock stats are unavailable for this player right now.</p>
+            {% elif stats.games_played == 0 %}
+                <p class="muted">Deadlock API has no recorded standard matches for this player yet.</p>
+            {% endif %}
+        </section>
+
+        {% if stats.top_heroes %}
+            <section class="profile-heroes" aria-labelledby="profile-heroes-title">
+                <h2 id="profile-heroes-title">Most-played heroes</h2>
+                <ol class="profile-hero-grid">
+                    {% for hero in stats.top_heroes %}
+                        <li class="profile-hero-card">
+                            <div class="profile-hero-art">
+                                {% if hero.image_url %}
+                                    <img src="{{ hero.image_url }}" alt="" loading="lazy" referrerpolicy="no-referrer">
+                                {% else %}
+                                    <span class="muted">Image unavailable</span>
+                                {% endif %}
+                            </div>
+                            <div class="profile-hero-caption">
+                                <h3>{{ hero.name }}</h3>
+                                <p class="muted">{{ hero.games_played }} match{{ hero.games_played|pluralize:'es' }}</p>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ol>
+            </section>
+        {% endif %}
+    {% elif is_owner %}
+        <p class="profile-empty muted">Link your Steam account to show your Deadlock stats on this public profile.</p>
+    {% else %}
+        <p class="profile-empty muted">This player hasn’t linked a Steam account yet.</p>
+    {% endif %}
+</div>
+{% endblock %}

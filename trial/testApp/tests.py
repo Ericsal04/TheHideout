@@ -340,9 +340,9 @@ class LFGPostTests(TestCase):
 
         self.assertRedirects(response, detail_url)
         post = LFGPost.objects.get(pk=self.post.pk)
-        self.assertEqual(post.title, 'Ranked squad tonight')
-        self.assertEqual(post.description, 'Queue after dinner.')
-        self.assertEqual((post.rank, post.region, post.playstyle), ('Ritualist', '', 'Ranked'))
+        self.assertEqual(post.title, 'Ranked duo')
+        self.assertEqual(post.description, 'Looking for a partner to climb the ladder.')
+        self.assertEqual((post.rank, post.region, post.playstyle), ('Ritualist', '', 'Competitive'))
         self.assertEqual(post.author, self.author)
         self.assertEqual(post.created_at, self.post.created_at)
 
