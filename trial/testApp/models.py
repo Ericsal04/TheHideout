@@ -16,3 +16,12 @@ class LFGPost(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class SteamLink(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='steam_link',
+    )
+    steam_id = models.PositiveBigIntegerField(unique=True)
