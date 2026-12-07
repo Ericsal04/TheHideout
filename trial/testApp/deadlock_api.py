@@ -29,6 +29,7 @@ class PlayerStats:
     win_rate: float | None
     rank: str | None
     top_heroes: tuple[ProfileHero, ...] = ()
+    rank_image_url: str | None = None
 
 
 def _get_json(path, **query):
@@ -79,9 +80,9 @@ def _hero_results(account_id):
     return sorted(results, key=lambda row: (-row[1], row[0]))
 
 
-def _hero_image(images):
+def _first_image_url(images, *fields):
     if isinstance(images, dict):
-        for field in ('icon_hero_card_webp', 'icon_hero_card', 'icon_image_small_webp', 'icon_image_small'):
+        for field in fields:
             url = images.get(field)
             if isinstance(url, str) and url.startswith('https://'):
                 return url
@@ -93,18 +94,18 @@ def _hero_assets():
     if not isinstance(heroes, list):
         raise ValueError('Invalid hero assets response')
     return {
-        hero['id']: (hero['name'], _hero_image(hero.get('images')))
+        hero['id']: (hero['name'], _first_image_url(hero.get('images'), 'icon_hero_card_webp', 'icon_hero_card', 'icon_image_small_webp', 'icon_image_small',))
         for hero in heroes
         if isinstance(hero, dict) and type(hero.get('id')) is int and hero.get('name')
     }
 
 
-def _rank_names():
+def _rank_assets():
     ranks = _get_json('/assets/ranks')
     if not isinstance(ranks, list):
         raise ValueError('Invalid rank assets response')
     return {
-        rank['tier']: rank['name']
+        rank['tier']: (rank['name'], rank.get('images'))
         for rank in ranks
         if isinstance(rank, dict) and type(rank.get('tier')) is int and rank.get('name')
     }
@@ -117,15 +118,16 @@ def _player_rank(account_id):
     tier, division = row.get('rank'), row.get('subrank')
     if type(tier) is not int or tier < 0 or type(division) is not int or division < 0:
         raise ValueError('Invalid player rank')
+    assets = _cached('rank-assets', ASSETS_TTL, _rank_assets) or {}
+    name, images = assets.get(tier, (f'Tier {tier}', None))
     if not tier:
-        return 'Unranked'
+        name = 'Unranked'
+    elif division:
+        division_label = RANK_DIVISIONS[division] if division < len(RANK_DIVISIONS) else str(division)
+        name = f'{name} {division_label}'
 
-    names = _cached('ranks', ASSETS_TTL, _rank_names) or {}
-    name = names.get(tier, f'Tier {tier}')
-    if not division:
-        return name
-    division_label = RANK_DIVISIONS[division] if division < len(RANK_DIVISIONS) else str(division)
-    return f'{name} {division_label}'
+    image_url = _first_image_url(images, f'subrank{division}_webp', f'subrank{division}', 'large_webp', 'large')
+    return name, image_url
 
 
 def get_player_stats(steam_id):
@@ -134,11 +136,11 @@ def get_player_stats(steam_id):
         return PlayerStats(None, None, None)
 
     heroes = _cached(f'heroes:{account_id}', STATS_TTL, _hero_results, account_id)
-    rank = _cached(f'rank:{account_id}', STATS_TTL, _player_rank, account_id)
-    if heroes is None:
-        return PlayerStats(None, None, rank)
+    rank, rank_image_url = _cached(f'rank-with-image:{account_id}', STATS_TTL, _player_rank, account_id) or (None, None)
     if not heroes:
-        return PlayerStats(0, None, rank)
+        games_played = None if heroes is None else 0
+        return PlayerStats(games_played, None, rank, rank_image_url=rank_image_url)
+
 
     games_played = sum(matches for _, matches, _ in heroes)
     wins = sum(wins for _, _, wins in heroes)
@@ -148,4 +150,10 @@ def get_player_stats(steam_id):
         name, image_url = assets.get(hero_id, (f'Hero {hero_id}', None))
         top_heroes.append(ProfileHero(name, image_url, matches))
 
-    return PlayerStats(games_played, 100 * wins / games_played, rank, tuple(top_heroes))
+    return PlayerStats(
+        games_played=games_played,
+        win_rate=100 * wins / games_played,
+        rank=rank,
+        top_heroes=tuple(top_heroes),
+        rank_image_url=rank_image_url,
+    )

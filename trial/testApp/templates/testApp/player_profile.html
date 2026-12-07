@@ -25,7 +25,12 @@
             <dl class="profile-metrics">
                 <div>
                     <dt>Rank</dt>
-                    <dd>{{ stats.rank|default:'Unavailable' }}</dd>
+                    <dd class="profile-rank">
+                        {% if stats.rank_image_url %}
+                            <img class="profile-rank-badge" src="{{ stats.rank_image_url }}" alt="" width="48" height="48" referrerpolicy="no-referrer">
+                        {% endif %}
+                        <span>{{ stats.rank|default:'Unavailable' }}</span>
+                    </dd>
                 </div>
                 <div>
                     <dt>Games played</dt>

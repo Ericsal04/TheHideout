@@ -52,6 +52,7 @@ class ProfileTests(TestCase):
     @patch('testApp.deadlock_api.urlopen')
     def test_linked_profile_displays_totals_rank_and_three_most_played_heroes(self, fetch):
         SteamLink.objects.create(user=self.player, steam_id=STEAM_ID)
+        rank_image = 'https://api.deadlock-api.com/v1/assets/ranks/6/4/image?format=webp'
         hero_data = [
             {'account_id': ACCOUNT_ID, 'hero_id': hero_id, 'matches_played': games, 'wins': wins}
             for hero_id, games, wins in [(4, 5, 5), (2, 12, 3), (1, 20, 14), (3, 13, 8)]
@@ -67,7 +68,14 @@ class ProfileTests(TestCase):
         responses = {
             '/v1/players/hero-stats': hero_data,
             f'/v1/players/{ACCOUNT_ID}/rank': {'badge': 64, 'rank': 6, 'subrank': 4},
-            '/v1/assets/ranks': [{'tier': 6, 'name': 'Ritualist'}],
+            '/v1/assets/ranks': [{
+                'tier': 6,
+                'name': 'Ritualist',
+                'images': {
+                    'subrank4_webp': rank_image,
+                    'large_webp': 'https://assets-bucket.deadlock-api.com/ritualist.webp',
+                },
+            }],
             '/v1/assets/heroes': asset_data,
         }
 
@@ -84,6 +92,7 @@ class ProfileTests(TestCase):
         fetch.side_effect = get_response
         response = self.client.get(self.profile_url)
         self.assertContains(response, 'Ritualist IV')
+        self.assertContains(response, f'class="profile-rank-badge" src="{rank_image}"')
         self.assertContains(response, '<dd>50</dd>', html=True)
         self.assertContains(response, '<dd>60.0%</dd>', html=True)
         self.assertNotContains(response, 'Change Steam account')
@@ -100,23 +109,46 @@ class ProfileTests(TestCase):
     @patch('testApp.deadlock_api.urlopen')
     def test_unranked_profile_with_no_matches_has_an_empty_state(self, fetch):
         SteamLink.objects.create(user=self.player, steam_id=STEAM_ID)
-        fetch.side_effect = [json_response([]), json_response({'rank': 0, 'subrank': 0})]
+        rank_image = 'https://assets-bucket.deadlock-api.com/obscurus.webp'
+        fetch.side_effect = [
+            json_response([]),
+            json_response({'rank': 0, 'subrank': 0}),
+            json_response([{'tier': 0, 'name': 'Obscurus', 'images': {'large_webp': rank_image}}]),
+        ]
 
         response = self.client.get(self.profile_url)
         self.assertContains(response, 'Unranked')
+        self.assertContains(response, f'class="profile-rank-badge" src="{rank_image}"')
         self.assertContains(response, '<dd>0</dd>', html=True)
         self.assertContains(response, 'has no recorded standard matches')
         self.assertNotContains(response, 'Most-played heroes')
 
     @patch('testApp.deadlock_api.urlopen')
+    def test_rank_badge_falls_back_to_tier_image_when_division_image_is_missing(self, fetch):
+        SteamLink.objects.create(user=self.player, steam_id=STEAM_ID)
+        rank_image = 'https://assets-bucket.deadlock-api.com/ritualist.webp'
+        fetch.side_effect = [
+            json_response([]),
+            json_response({'rank': 6, 'subrank': 4}),
+            json_response([{'tier': 6, 'name': 'Ritualist', 'images': {'large_webp': rank_image}}]),
+        ]
+
+        response = self.client.get(self.profile_url)
+        self.assertContains(response, 'Ritualist IV')
+        self.assertContains(response, f'class="profile-rank-badge" src="{rank_image}"')
+
+    @patch('testApp.deadlock_api.urlopen')
     def test_missing_hero_stats_keeps_rank_and_does_not_report_zero_games(self, fetch):
         SteamLink.objects.create(user=self.player, steam_id=STEAM_ID)
-        fetch.side_effect = [URLError('unavailable'), json_response({'rank': 0, 'subrank': 0})]
+        fetch.side_effect = [
+            URLError('unavailable'), json_response({'rank': 0, 'subrank': 0}), URLError('unavailable'),
+        ]
 
         response = self.client.get(self.profile_url)
         self.assertContains(response, 'Unranked')
         self.assertContains(response, '<dd>Unavailable</dd>', count=2, html=True)
         self.assertNotContains(response, '<dd>0</dd>', html=True)
+        self.assertNotContains(response, 'profile-rank-badge')
 
     @patch('testApp.deadlock_api.urlopen')
     def test_missing_rank_and_portrait_leave_match_totals_visible(self, fetch):
@@ -129,7 +161,7 @@ class ProfileTests(TestCase):
 
         response = self.client.get(self.profile_url)
         self.assertContains(response, '<dd>0.0%</dd>', html=True)
-        self.assertContains(response, '<dd>Unavailable</dd>', html=True)
+        self.assertContains(response, '<dd class="profile-rank"><span>Unavailable</span></dd>', html=True)
         self.assertContains(response, 'Infernus')
         self.assertContains(response, 'Image unavailable')
 
