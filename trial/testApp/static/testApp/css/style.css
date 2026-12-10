@@ -134,9 +134,9 @@ main { flex: 1; }
 .lfg-narrow { max-width: 48rem; margin-inline: auto; }
 .lfg-header, .lfg-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; }
 .lfg-header { justify-content: space-between; margin-bottom: 1.5rem; }
-.lfg-page h1 { font-size: clamp(2.4rem, 5vw, 4rem); }
-.lfg-header h1, .lfg-list .lfg-card h2 { font-family: inherit; letter-spacing: normal; }
-.lfg-header h1 { margin: 0; font-weight: 700; }
+.lfg-page h1, .lfg-list .lfg-card h2 { font-family: inherit; letter-spacing: normal; }
+.lfg-page h1 { font-size: clamp(2.4rem, 5vw, 4rem); font-weight: 700; }
+.lfg-header h1 { margin: 0; }
 .lfg-list { display: grid; gap: 1rem; }
 .lfg-card { border: 1px solid var(--border); background: var(--surface); padding: clamp(1.2rem, 3vw, 2rem); overflow-wrap: anywhere; }
 .lfg-card h2 { font-size: clamp(1.45rem, 2.6vw, 1.9rem); margin-bottom: 0.65rem; }
